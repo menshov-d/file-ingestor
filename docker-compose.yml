@@ -1,0 +1,43 @@
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: pfps-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  mongo-express:
+    image: mongo-express:latest
+    container_name: pfps-mongo-express
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://mongodb:27017/
+      ME_CONFIG_BASICAUTH: false
+    depends_on:
+      - mongodb
+
+  app:
+    build: .
+    container_name: pfps-app
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+    environment:
+      WATCH_DIR: /app/input
+      OK_DIR: /app/output/ok
+      ERR_DIR: /app/output/err
+      PROC_DIR: /app/output/proc
+      MONGO_URI: mongodb://mongodb:27017
+      MONGO_DB_NAME: file_ingestor
+      LOG_DIR: /app/logs
+    volumes:
+      - ./input:/app/input
+      - ./output:/app/output
+      - ./logs:/app/logs
+
+volumes:
+  mongo-data:
